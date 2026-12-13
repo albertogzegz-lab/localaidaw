@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pydaw-ai · Sovereign AI Studio</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">TIER-0 DSP + localAi</span>
+      <h1>pydaw-ai Studio</h1>
+    </div>
+    <div class="transport">
+      <select id="seedStyle" aria-label="Seed style">
+        <option value="electronic">Electronic (122 BPM)</option>
+        <option value="trap">Trap (138 BPM)</option>
+        <option value="breakbeat">Breakbeat (132 BPM)</option>
+      </select>
+      <button id="btnSeed" class="btn btn-primary">Seed 4-Bar Session</button>
+      <button id="btnPlay" class="btn btn-accent">Render &amp; Play</button>
+      <button id="btnStop" class="btn">Stop</button>
+      <button id="btnUndo" class="btn" disabled>Undo</button>
+      <button id="btnRedo" class="btn" disabled>Redo</button>
+      <a class="btn" href="/api/render.wav" download="pydaw_render.wav">WAV</a>
+      <a class="btn" href="/api/export.mid" download="pydaw_project.mid">MIDI</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel timeline-panel">
+      <div class="panel-head">
+        <h2>Arrangement &amp; Piano Roll Preview</h2>
+        <span id="projectMeta" class="meta">Loading...</span>
+      </div>
+      <canvas id="timelineCanvas" width="960" height="280"></canvas>
+    </section>
+
+    <section class="grid-two">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Mixer &amp; Tier-0 Diagnostics</h2>
+          <div class="row-actions">
+            <button id="btnAnalyze" class="btn">Analyze Mix</button>
+            <button id="btnAutoFix" class="btn btn-primary" disabled>Apply Auto-Mix Fixes</button>
+          </div>
+        </div>
+        <div id="mixerList" class="mixer-list"></div>
+        <pre id="diagnosticsBox" class="code-box">Run "Analyze Mix" for Tier-0 peak/RMS/crest/FFT diagnostics.</pre>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>localAi Copilot (Symbolic Planner)</h2>
+          <span class="meta">127.0.0.1:8765</span>
+        </div>
+        <textarea id="copilotPrompt" rows="3" placeholder="e.g. Add a pluck_square arp track at -6 dB with a 4-bar chord progression and set tempo to 126 BPM"></textarea>
+        <div class="row-actions">
+          <button id="btnPlan" class="btn btn-primary">Plan (localAi)</button>
+          <button id="btnApplyPlan" class="btn btn-accent" disabled>Apply Plan (Undoable)</button>
+        </div>
+        <pre id="planPreview" class="code-box">No AI plan generated yet.</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusText">Ready</span>
+    <span id="historyText">History: 0 commands</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
