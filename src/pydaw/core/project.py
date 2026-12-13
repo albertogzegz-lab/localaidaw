@@ -3,12 +3,39 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 ALLOWED_TRACK_KINDS = frozenset({"midi", "audio", "bus"})
 ALLOWED_SAMPLE_RATES = frozenset({44100, 48000, 96000})
+ALLOWED_INSTRUMENTS = frozenset(
+    {"poly_saw", "warm_pad", "sub_bass", "pluck_square", "sine_keys", "drums"}
+)
+ALLOWED_EFFECT_TYPES = frozenset(
+    {"highpass", "lowpass", "compressor", "reverb", "delay", "gain", "limiter", "soft_clip", "vst3"}
+)
+UI_EFFECT_TYPES: tuple[str, ...] = (
+    "highpass",
+    "lowpass",
+    "compressor",
+    "reverb",
+    "delay",
+    "gain",
+    "limiter",
+    "soft_clip",
+)
+DEFAULT_EFFECT_PARAMS: dict[str, dict[str, float]] = {
+    "highpass": {"cutoff_hz": 140.0},
+    "lowpass": {"cutoff_hz": 8000.0},
+    "compressor": {"threshold_db": -16.0, "ratio": 3.0, "attack_ms": 10.0, "release_ms": 100.0},
+    "reverb": {"room_size": 0.35, "damping": 0.5, "wet_level": 0.22, "dry_level": 0.88},
+    "delay": {"delay_seconds": 0.25, "feedback": 0.3, "mix": 0.25},
+    "gain": {"gain_db": 0.0},
+    "limiter": {"threshold_db": -0.8, "release_ms": 60.0},
+    "soft_clip": {"drive": 1.5},
+}
 
 
 @dataclass
@@ -27,10 +54,10 @@ class NoteEvent:
         self.velocity = int(self.velocity)
         if not 0 <= self.pitch <= 127:
             raise ValueError(f"pitch must be in [0, 127], got {self.pitch}")
-        if self.start_beat < 0.0:
-            raise ValueError(f"start_beat must be >= 0, got {self.start_beat}")
-        if self.duration_beats <= 0.0:
-            raise ValueError(f"duration_beats must be > 0, got {self.duration_beats}")
+        if not math.isfinite(self.start_beat) or self.start_beat < 0.0:
+            raise ValueError(f"start_beat must be finite and >= 0, got {self.start_beat}")
+        if not math.isfinite(self.duration_beats) or self.duration_beats <= 0.0:
+            raise ValueError(f"duration_beats must be finite and > 0, got {self.duration_beats}")
         if not 1 <= self.velocity <= 127:
             raise ValueError(f"velocity must be in [1, 127], got {self.velocity}")
 
@@ -69,10 +96,10 @@ class MidiClip:
         self.name = str(self.name)
         self.start_beat = float(self.start_beat)
         self.length_beats = float(self.length_beats)
-        if self.start_beat < 0.0:
-            raise ValueError(f"start_beat must be >= 0, got {self.start_beat}")
-        if self.length_beats <= 0.0:
-            raise ValueError(f"length_beats must be > 0, got {self.length_beats}")
+        if not math.isfinite(self.start_beat) or self.start_beat < 0.0:
+            raise ValueError(f"start_beat must be finite and >= 0, got {self.start_beat}")
+        if not math.isfinite(self.length_beats) or self.length_beats <= 0.0:
+            raise ValueError(f"length_beats must be finite and > 0, got {self.length_beats}")
         self.notes = [
             n if isinstance(n, NoteEvent) else NoteEvent.from_dict(n)
             for n in self.notes
@@ -111,7 +138,13 @@ class EffectSpec:
         if not self.effect_type or not str(self.effect_type).strip():
             raise ValueError("EffectSpec.effect_type cannot be empty")
         self.effect_type = str(self.effect_type).strip().lower()
-        self.params = {str(k): float(v) for k, v in self.params.items()}
+        clean_params: dict[str, float] = {}
+        for k, v in self.params.items():
+            fval = float(v)
+            if not math.isfinite(fval):
+                raise ValueError(f"Effect parameter {k!r} must be finite, got {v!r}")
+            clean_params[str(k)] = fval
+        self.params = clean_params
         self.bypass = bool(self.bypass)
         if self.plugin_path is not None:
             self.plugin_path = str(self.plugin_path)
@@ -159,10 +192,10 @@ class Track:
             raise ValueError(f"Track.kind must be one of {sorted(ALLOWED_TRACK_KINDS)}, got {self.kind!r}")
         self.instrument = str(self.instrument).strip().lower()
         self.volume_db = float(self.volume_db)
-        if not -60.0 <= self.volume_db <= 12.0:
+        if not math.isfinite(self.volume_db) or not -60.0 <= self.volume_db <= 12.0:
             raise ValueError(f"volume_db must be in [-60.0, 12.0], got {self.volume_db}")
         self.pan = float(self.pan)
-        if not -1.0 <= self.pan <= 1.0:
+        if not math.isfinite(self.pan) or not -1.0 <= self.pan <= 1.0:
             raise ValueError(f"pan must be in [-1.0, 1.0], got {self.pan}")
         self.mute = bool(self.mute)
         self.solo = bool(self.solo)
@@ -222,7 +255,7 @@ class Project:
     def __post_init__(self) -> None:
         self.name = str(self.name)
         self.bpm = float(self.bpm)
-        if not 20.0 <= self.bpm <= 300.0:
+        if not math.isfinite(self.bpm) or not 20.0 <= self.bpm <= 300.0:
             raise ValueError(f"bpm must be in [20.0, 300.0], got {self.bpm}")
         num, den = self.time_signature
         self.time_signature = (int(num), int(den))
@@ -236,7 +269,7 @@ class Project:
         self.key_root = str(self.key_root)
         self.scale = str(self.scale)
         self.master_volume_db = float(self.master_volume_db)
-        if not -60.0 <= self.master_volume_db <= 12.0:
+        if not math.isfinite(self.master_volume_db) or not -60.0 <= self.master_volume_db <= 12.0:
             raise ValueError(
                 f"master_volume_db must be in [-60.0, 12.0], got {self.master_volume_db}"
             )
