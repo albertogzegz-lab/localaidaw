@@ -16,7 +16,14 @@ from pydaw.core.commands import (
     SetTempoCommand,
     SetTrackMixCommand,
 )
-from pydaw.core.project import EffectSpec, MidiClip, Project, Track
+from pydaw.core.project import (
+    ALLOWED_EFFECT_TYPES,
+    ALLOWED_INSTRUMENTS,
+    EffectSpec,
+    MidiClip,
+    Project,
+    Track,
+)
 from pydaw.core.theory import (
     SCALES,
     generate_bassline_from_progression,
@@ -34,14 +41,6 @@ ALLOWED_ACTION_TYPES = frozenset(
         "add_effect",
         "set_tempo",
     }
-)
-
-ALLOWED_EFFECT_TYPES = frozenset(
-    {"highpass", "lowpass", "compressor", "reverb", "delay", "gain", "limiter", "soft_clip", "vst3"}
-)
-
-ALLOWED_INSTRUMENTS = frozenset(
-    {"poly_saw", "warm_pad", "sub_bass", "pluck_square", "sine_keys", "drums"}
 )
 
 

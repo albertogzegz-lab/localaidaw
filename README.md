@@ -5,8 +5,8 @@ Sovereign AI-assisted Python Digital Audio Workstation built on deterministic Ti
 ## Architecture Layers
 
 1. **Layer 1 — Canonical Domain, Command Stack & Tier-0 Theory (`src/pydaw/core/`)**:
-   - `project.py`: Validated `Project`, `Track`, `MidiClip`, `NoteEvent`, `EffectSpec` dataclasses with JSON persistence and compact KV export.
-   - `commands.py`: Reversible `Command` classes, atomic `BatchCommand` rollback, and `CommandStack` Undo/Redo.
+   - `project.py`: Validated `Project`, `Track`, `MidiClip`, `NoteEvent`, `EffectSpec` dataclasses with finite-number guards, shared instrument/FX capability defaults, JSON persistence, and compact KV export.
+   - `commands.py`: Reversible `Command` classes (`UpdateProjectCommand`, `AddTrackCommand`, `UpdateTrackCommand`, `RemoveTrackCommand`, `AddMidiClipCommand`, `UpdateMidiClipCommand`, `RemoveMidiClipCommand`, `ReplaceClipNotesCommand`, `SetTrackMixCommand`, `AddEffectCommand`, `UpdateEffectCommand`, `RemoveEffectCommand`, `MoveEffectCommand`, `SetTempoCommand`), atomic `BatchCommand` rollback, and `CommandStack` Undo/Redo.
    - `theory.py`: Scales, Roman-numeral chord progressions with voice-leading, basslines, Euclidean rhythms, drum patterns, quantization, and deterministic humanization.
 2. **Layer 2 — Vectorized DSP, FX Adapter, Audio Engine & Analyzer (`src/pydaw/audio/`)**:
    - `synth.py`: Vectorized NumPy stereo synthesis (`poly_saw`, `warm_pad`, `sub_bass`, `pluck_square`, `sine_keys`, `drums`).
@@ -19,7 +19,8 @@ Sovereign AI-assisted Python Digital Audio Workstation built on deterministic Ti
    - `client.py`: Loopback-hardened `LocalAiClient` calling `http://127.0.0.1:8765/v1/chat/completions`.
    - `copilot.py`: Tier-0 seed arranger, Tier-0 auto-mix fixer, and Tier-1 symbolic prompt planner.
 4. **Layer 4 — Studio HTTP Server, Vanilla Workbench UI & CLI (`src/pydaw/server/`, `src/pydaw/cli.py`)**:
-   - `app.py`: Thread-safe `ThreadingHTTPServer` with JSON APIs, in-memory WAV/MIDI rendering, and static Vanilla UI.
+   - `app.py`: Thread-safe `ThreadingHTTPServer` with reversible REST edit APIs (`/api/capabilities`, `/api/commands/tempo`, `/api/commands/project`, `/api/commands/tracks/*`, `/api/commands/fx/*`, `/api/commands/clips/*`), in-memory WAV/MIDI rendering, and static Vanilla UI.
+   - `static/`: Pure Vanilla HTML/CSS/JS workbench (`piano_roll.js`, `app.js`) with an interactive HTML5 Canvas Piano Roll (note add/move/resize/delete, velocity lane, scale guide, Web Audio audition, Tier-0 Quantize/Humanize/Transpose), track CRUD, mixer pan/gain, insert FX rack, and live playhead sync.
    - `cli.py`: `pydaw demo`, `pydaw analyze`, and `pydaw serve`.
 
 ## Quickstart
